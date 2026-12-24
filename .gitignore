@@ -4,3 +4,4 @@
 *.exe
 dist/
 bench/results/
+__pycache__/

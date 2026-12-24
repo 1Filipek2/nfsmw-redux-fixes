@@ -70,6 +70,8 @@ Not changed by the patcher. The two reflection settings trade some reflection qu
 
 ```
 scripts/        nfsmw_fixes.ps1, the patcher (patch table, hash checks, backup/restore)
+bench/          PresentMon capture and stats scripts
+tests/          patcher and stats tests, run by CI
 patch.bat       applies the patches
 restore.bat     restores the .orig backups
 TECHNICAL.md    offsets, disassembly before/after, measurements
