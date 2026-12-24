@@ -49,7 +49,7 @@ function Test-State {
     return $true
 }
 
-function Reset-Game {
+function Initialize-Game {
     param([string]$Key = "Original")
     Remove-Item "$mods\*"
     foreach ($f in $files) { [IO.File]::WriteAllBytes($f.Path, $f[$Key]) }
@@ -77,7 +77,7 @@ try {
     $patcher = Join-Path $work "patcher.ps1"
     [IO.File]::WriteAllText($patcher, $text)
 
-    Reset-Game
+    Initialize-Game
     Invoke-Patcher
     Assert-That ($code -eq 0 -and (Test-State "Patched")) "patch"
     Assert-That (@(Get-ChildItem "$mods\*.orig").Count -eq $files.Count) "patch creates backups"
@@ -89,16 +89,16 @@ try {
     Assert-That ($code -eq 0 -and (Test-State "Original")) "restore from backup"
     Assert-That (-not (Test-Path "$mods\*.orig")) "restore removes backups"
 
-    Reset-Game "Patched"
+    Initialize-Game "Patched"
     Invoke-Patcher "-Restore"
     Assert-That ($code -eq 0 -and (Test-State "Original")) "restore without backup"
 
-    Reset-Game "Previous"
+    Initialize-Game "Previous"
     Invoke-Patcher
     Assert-That ($code -eq 0 -and (Test-State "Patched") -and $output -match "updated") "update from v1.0.0"
 
     foreach ($id in ($patches.Bytes.Id | Select-Object -Unique)) {
-        Reset-Game
+        Initialize-Game
         Invoke-Patcher "-Only", $id
         Assert-That ($code -eq 0 -and $output -match "only $id" -and -not (Test-State "Original")) "-Only $id"
         Remove-Item "$mods\*.orig"
@@ -110,7 +110,7 @@ try {
         $f.Modified = [byte[]]$f.Original.Clone()
         $f.Modified[0] = 1
     }
-    Reset-Game "Modified"
+    Initialize-Game "Modified"
     Invoke-Patcher
     Assert-That ($code -eq 0 -and (Test-State "Modified") -and $output -match "unknown version") "modified files are not patched"
     Invoke-Patcher "-Restore"
