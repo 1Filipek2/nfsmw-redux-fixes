@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  patcher:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint
+        shell: pwsh
+        run: |
+          $issues = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Warning, Error -ExcludeRule PSAvoidUsingWriteHost
+          $issues | Format-Table -AutoSize -Wrap | Out-String -Width 200
+          if ($issues) { exit 1 }
+      - name: Test
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\patcher.ps1
+
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+      - name: Test
+        run: python -m unittest discover -s tests -v
+
+  repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: No binaries or captures
+        run: |
+          files=$(git ls-files | grep -iE '\.(asi|dll|exe|orig)$|^bench/results/' || true)
+          if [ -n "$files" ]; then echo "$files"; exit 1; fi
