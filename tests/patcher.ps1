@@ -55,6 +55,12 @@ function Initialize-Game {
     foreach ($f in $files) { [IO.File]::WriteAllBytes($f.Path, $f[$Key]) }
 }
 
+# how many edits of the table each older release had, in the order of Older
+$released = @{
+    "NFSMWGraphics.asi"              = @(2)
+    "NextGenGraphics.MostWanted.asi" = @(2, 4)
+}
+
 try {
     # the mods can't be redistributed, so stand-ins with the same bytes at the patched offsets are used,
     # which means the real hashes in the table have to be swapped for theirs
@@ -66,13 +72,14 @@ try {
         $original = New-Object byte[] $size
         foreach ($b in $p.Bytes) { [Array]::Copy([byte[]]$b.Old, 0, $original, $b.Offset, $b.Old.Count) }
         $patched = Get-PatchedCopy $original $p.Bytes
-        $previous = $original
+        $file = @{ Path = Join-Path $mods $p.File; Original = $original; Patched = $patched; Previous0 = $original; Previous1 = $original }
         $text = $text.Replace($p.Original, (Get-Hash $original)).Replace($p.Patched, (Get-Hash $patched))
-        if ($p.Older) {
-            $previous = Get-PatchedCopy $original @($p.Bytes | Where-Object { $_.Id -eq "ngg-worker" })
-            $text = $text.Replace($p.Older[0], (Get-Hash $previous))
+        for ($i = 0; $p.Older -and $i -lt $p.Older.Count; $i++) {
+            $previous = Get-PatchedCopy $original @($p.Bytes | Select-Object -First $released[$p.File][$i])
+            $text = $text.Replace($p.Older[$i], (Get-Hash $previous))
+            $file["Previous$i"] = $previous
         }
-        @{ Path = Join-Path $mods $p.File; Original = $original; Patched = $patched; Previous = $previous }
+        $file
     }
     $patcher = Join-Path $work "patcher.ps1"
     [IO.File]::WriteAllText($patcher, $text)
@@ -93,9 +100,14 @@ try {
     Invoke-Patcher "-Restore"
     Assert-That ($code -eq 0 -and (Test-State "Original")) "restore without backup"
 
-    Initialize-Game "Previous"
-    Invoke-Patcher
-    Assert-That ($code -eq 0 -and (Test-State "Patched") -and $output -match "updated") "update from v1.0.0"
+    foreach ($i in 0, 1) {
+        Initialize-Game "Previous$i"
+        Invoke-Patcher
+        Assert-That ($code -eq 0 -and (Test-State "Patched") -and $output -match "updated") "update from older version $i"
+        Initialize-Game "Previous$i"
+        Invoke-Patcher "-Restore"
+        Assert-That ($code -eq 0 -and (Test-State "Original")) "restore older version $i without backup"
+    }
 
     foreach ($id in ($patches.Bytes.Id | Select-Object -Unique)) {
         Initialize-Game

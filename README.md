@@ -10,13 +10,14 @@ The patcher only touches files that match the exact known version (SHA-256), kee
 - `NFSMWGraphics.asi` polls hotkeys in a loop with `Sleep(0)`, which doesn't actually wait, one core stays at 100% the whole session
 - `NextGenGraphics.MostWanted.asi` has a worker thread that keeps calling `io_context::run()` with no pause when there is no work, another core at 100%
 - `NextGenGraphics.MostWanted.asi` also walks every material of every loaded model each frame to assign the water shader, around 8% of the main thread in races, the game already assigns shaders when a track section loads
+- `NextGenGraphics.MostWanted.asi` switches the game's Direct3D device to multithreaded mode, so every call takes a lock, around 11% of the main thread in races
 - `MW360Tweaks.asi` tries to load `BlurMask.png`, `ColorTint.png`, `RocksTex.png` and `RocksNormal.png` every frame, these files aren't in Redux V3, so the load fails and runs again next frame, around a third of the main thread time in races went there
 - On a 4 core CPU that leaves the game's main thread fighting for what's left
 
 ## What the patches do
 
 - `NFSMWGraphics.asi`: `Sleep(0)` becomes `Sleep(10)`, hotkeys work the same
-- `NextGenGraphics.MostWanted.asi`: the worker loop sleeps 1 ms before asking for work again, the material walk runs every 8th frame instead of every frame
+- `NextGenGraphics.MostWanted.asi`: the worker loop sleeps 1 ms before asking for work again, the material walk runs every 8th frame instead of every frame, texture parameters are read from the table the game already has instead of being searched by name, pack textures are decoded on a separate device so Direct3D no longer has to lock on every call
 - `MW360Tweaks.asi`: the load of the missing textures is skipped, they never loaded before anyway so nothing changes visually
 
 Offsets, disassembly and measurements are in [TECHNICAL.md](TECHNICAL.md).
@@ -32,7 +33,7 @@ patch.bat -GameDir "D:\Games\NFSMW"
 ```
 game folder: D:\Games\NFSMW
 patched  NFSMWGraphics.asi (hotkey thread Sleep(0) -> Sleep(10))
-patched  NextGenGraphics.MostWanted.asi (worker thread sleeps 1 ms when idle, material fixup every 8th frame)
+patched  NextGenGraphics.MostWanted.asi (worker thread sleeps 1 ms when idle, material fixup every 8th frame, no texture parameter lookups, no device lock)
 patched  MW360Tweaks.asi (no more per-frame loading of missing png textures)
 ```
 
@@ -69,7 +70,7 @@ Not changed by the patcher. The two reflection settings trade some reflection qu
 ## Project layout
 
 ```
-scripts/        nfsmw_fixes.ps1, the patcher (patch table, hash checks, backup/restore)
+scripts/        nfsmw_fixes.ps1, the patcher (patch table, hash checks, backup/restore), and the source of the device lock patch
 bench/          PresentMon capture and stats scripts
 tests/          patcher and stats tests, run by CI
 patch.bat       applies the patches
