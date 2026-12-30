@@ -5,3 +5,6 @@
 dist/
 bench/results/
 __pycache__/
+*.md
+!README.md
+!TECHNICAL.md
