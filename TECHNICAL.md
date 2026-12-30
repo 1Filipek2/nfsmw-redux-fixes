@@ -1,5 +1,71 @@
 # Technical details
 
+## Measurements
+
+### v1.1.0 against v1.2.0
+
+Benchmark scenario below with `SimRate = 144`, 3 opponents, minimum traffic, no police. Recorded 2026-12-30, one game session per version, v1.2.0 first.
+
+| Run | Avg FPS | 1% low FPS | 99th percentile frame time | CPU busy per frame | GPU busy per frame | Frames over 33 ms |
+|---|---|---|---|---|---|---|
+| v1.1.0, run 1 | 102.5 | 62.4 | 14.4 ms | 9.3 ms | 5.4 ms | 1 |
+| v1.1.0, run 2 | 102.4 | 62.4 | 14.9 ms | 9.4 ms | 5.4 ms | 0 |
+| v1.1.0, run 3 | 101.2 | 61.2 | 14.6 ms | 9.4 ms | 5.5 ms | 1 |
+| **v1.1.0, mean** | **102.0** | **62.0** | **14.7 ms** | **9.4 ms** | **5.4 ms** | 1 |
+| v1.2.0, run 1 | 119.2 | 71.3 | 12.4 ms | 7.8 ms | 5.7 ms | 2 |
+| v1.2.0, run 2 | 114.2 | 71.3 | 12.9 ms | 8.3 ms | 5.5 ms | 0 |
+| v1.2.0, run 3 | 120.6 | 75.1 | 12.3 ms | 7.8 ms | 5.3 ms | 0 |
+| **v1.2.0, mean** | **118.0** | **72.6** | **12.5 ms** | **8.0 ms** | **5.5 ms** | 1 |
+
+- The slowest v1.2.0 run is faster than the fastest v1.1.0 run
+- GPU time stays about the same, the gain is on the CPU side
+- The older tables below show higher FPS for v1.1.0. They were recorded under different conditions and the difference is not explained, so compare only within one table
+
+### Benchmark scenario
+
+The table above uses this scenario. The two tables further down are older and were recorded before it.
+
+- Quick Race, sprint, Boundary & Marina, Porsche Cayman S, no tuning
+- The race takes 98 s at best and about 104 s when not pushed, so the capture window has to fit inside that
+- `bench/record.ps1 <name>` waits 10 s, then captures 75 s with PresentMon 2.5.1
+- `bench/stats.py` drops the first 5 s of every capture by time, so 70 s is analysed
+- 3 runs per configuration, the laptop on mains, no overlay or driver changes between runs
+- 1920x1080 at 144 Hz, `ResX` and `ResY` left at 0 so the game takes the desktop resolution
+- `Settings.ini`: `g_VSyncOn = 0`, `g_PerformanceLevel = 5`, `g_WorldLodLevel = 3`, `g_CarLodLevel = 1`, `g_ShadowDetail = 2`, `g_RoadReflectionEnable = 2`
+- The game runs on the discrete GPU, `HKCU\Software\Microsoft\DirectX\UserGpuPreferences` has `GpuPreference=2` for the exe
+- With every patch applied and `SimRate = -1` the frame rate sits near the 144 Hz the `SimRate` patch derives from the display, so the fastest configurations can run into that ceiling. Configurations S0 to S5 use `SimRate = 60` for that reason
+
+A check capture with every patch applied and `SimRate = -1` gave 141.8 avg FPS, 86.4 1% low, 10.4 ms 99th percentile, 6.6 ms median CPU busy, 4.5 ms median GPU busy and no frame over 33 ms. It used the older 25 s plus 90 s window and is a single run, so it is not an ablation result.
+
+### Same sprint race, 90 s per run, two runs per setup
+
+| Setup | Avg FPS | 99th percentile frame time | 1% low FPS | CPU busy per frame |
+|---|---|---|---|---|
+| Patches v1.0.0, `SimRate = 60` | 84.4 / 84.6 | 19.2 / 18.5 ms | 29.3 / 46.6 | 11.4 / 11.3 ms |
+| `SimRate = -1` (144 Hz) | 146.1 / 146.5 | 10.1 / 10.7 ms | 62.6 / 75.1 | 6.5 / 6.5 ms |
+| Same + material walk patch | 150.1 / 147.7 | 10.9 / 11.0 ms | 67.6 / 72.8 | 6.3 / 6.4 ms |
+
+- At `SimRate = 60` the main thread ran about 58% of the time, 29% of the trace was `Sleep` called from the simulation step wait at `0x642E60` in the exe
+- At `SimRate = -1` the main thread runs 92-95% of the time and FPS sits at the 144 Hz step, so CPU savings show up in CPU busy time more than in average FPS
+- WPR traces before and after the material walk patch: `NextGenGraphics.MostWanted.asi` went from 15.2% to 7.6% of main thread samples
+
+### Earlier runs
+
+Same laptop, 2 min PresentMon captures, different races so treat it as a rough comparison.
+
+| Setup | Avg FPS | 99th percentile frame time | Frames over 33 ms |
+|---|---|---|---|
+| Stock Redux V3 | 20-40 (in-game counter) | - | - |
+| Patches | 74 | 39.3 ms | 237 |
+| Patches + lower reflection settings | 72 | 23.7 ms | 0 |
+| Same + exclusive fullscreen | 71 | 24.9 ms | 13 |
+
+- The Patches run also includes about 10 s of menu at 95-100 FPS
+- The fullscreen run includes the first seconds of loading into the race
+- Present to display time (PresentMon `MsUntilDisplayed`): 8.9 ms borderless windowed (Composed: Copy with GPU GDI), 3.7 ms exclusive fullscreen (Hardware Composed: Independent Flip)
+
+## Addresses
+
 All addresses assume the default image base `0x10000000`. File offsets are raw offsets in the file.
 
 ## How the problems were found
@@ -157,7 +223,7 @@ After:
 - The second device is created with `D3DCREATE_FPU_PRESERVE`. In single precision D3DX generates slightly different mips
 - The code is in the `int3` padding at `0x1000CA00`, 1098 bytes, source in [scripts/ngg-lock.asm](scripts/ngg-lock.asm). The state block is at `0x1011AF00`, unused space after the end of `.data`. No new relocations are needed
 - Checked outside the game: all 660 textures of the pack are byte-identical to a direct load, the main thread needed at most 0.6 ms per frame in a run with 95 of them
-- Checked in the game: the second device works in exclusive fullscreen and all 647 textures load. In a profile after the patch all of `ntdll` is 1.2% of main thread samples, 12.5% before, one run each. The effect on FPS is not measured yet
+- Checked in the game: the second device works in exclusive fullscreen and all 647 textures load. In a profile after the patch all of `ntdll` is 1.2% of main thread samples, 12.5% before, one run each
 
 | VA | File offset | Before | After |
 |---|---|---|---|
@@ -185,48 +251,3 @@ After:
 | `0x10001611` | `0xA11` | `jne` (`75`) | `jmp` (`EB`) |
 | `0x1000163F` | `0xA3F` | `jne` (`75`) | `jmp` (`EB`) |
 | `0x1000166D` | `0xA6D` | `jne` (`75`) | `jmp` (`EB`) |
-
-## Measurements
-
-### Benchmark scenario
-
-Everything from the ablation onwards uses this scenario. The two tables further down are older and were recorded before it.
-
-- Quick Race, sprint, Boundary & Marina, Porsche Cayman S, no tuning
-- The race takes 98 s at best and about 104 s when not pushed, so the capture window has to fit inside that
-- `bench/record.ps1 <name>` waits 10 s, then captures 75 s with PresentMon 2.5.1
-- `bench/stats.py` drops the first 5 s of every capture by time, so 70 s is analysed
-- 3 runs per configuration, the laptop on mains, no overlay or driver changes between runs
-- 1920x1080 at 144 Hz, `ResX` and `ResY` left at 0 so the game takes the desktop resolution
-- `Settings.ini`: `g_VSyncOn = 0`, `g_PerformanceLevel = 5`, `g_WorldLodLevel = 3`, `g_CarLodLevel = 1`, `g_ShadowDetail = 2`, `g_RoadReflectionEnable = 2`
-- The game runs on the discrete GPU, `HKCU\Software\Microsoft\DirectX\UserGpuPreferences` has `GpuPreference=2` for the exe
-- With every patch applied and `SimRate = -1` the frame rate sits near the 144 Hz the `SimRate` patch derives from the display, so the fastest configurations can run into that ceiling. Configurations S0 to S5 use `SimRate = 60` for that reason
-
-A check capture with every patch applied and `SimRate = -1` gave 141.8 avg FPS, 86.4 1% low, 10.4 ms 99th percentile, 6.6 ms median CPU busy, 4.5 ms median GPU busy and no frame over 33 ms. It used the older 25 s plus 90 s window and is a single run, so it is not an ablation result.
-
-### Same sprint race, 90 s per run, two runs per setup
-
-| Setup | Avg FPS | 99th percentile frame time | 1% low FPS | CPU busy per frame |
-|---|---|---|---|---|
-| Patches v1.0.0, `SimRate = 60` | 84.4 / 84.6 | 19.2 / 18.5 ms | 29.3 / 46.6 | 11.4 / 11.3 ms |
-| `SimRate = -1` (144 Hz) | 146.1 / 146.5 | 10.1 / 10.7 ms | 62.6 / 75.1 | 6.5 / 6.5 ms |
-| Same + material walk patch | 150.1 / 147.7 | 10.9 / 11.0 ms | 67.6 / 72.8 | 6.3 / 6.4 ms |
-
-- At `SimRate = 60` the main thread ran about 58% of the time, 29% of the trace was `Sleep` called from the simulation step wait at `0x642E60` in the exe
-- At `SimRate = -1` the main thread runs 92-95% of the time and FPS sits at the 144 Hz step, so CPU savings show up in CPU busy time more than in average FPS
-- WPR traces before and after the material walk patch: `NextGenGraphics.MostWanted.asi` went from 15.2% to 7.6% of main thread samples
-
-### Earlier runs
-
-Same laptop, 2 min PresentMon captures, different races so treat it as a rough comparison.
-
-| Setup | Avg FPS | 99th percentile frame time | Frames over 33 ms |
-|---|---|---|---|
-| Stock Redux V3 | 20-40 (in-game counter) | - | - |
-| Patches | 74 | 39.3 ms | 237 |
-| Patches + lower reflection settings | 72 | 23.7 ms | 0 |
-| Same + exclusive fullscreen | 71 | 24.9 ms | 13 |
-
-- The Patches run also includes about 10 s of menu at 95-100 FPS
-- The fullscreen run includes the first seconds of loading into the race
-- Present to display time (PresentMon `MsUntilDisplayed`): 8.9 ms borderless windowed (Composed: Copy with GPU GDI), 3.7 ms exclusive fullscreen (Hardware Composed: Independent Flip)
