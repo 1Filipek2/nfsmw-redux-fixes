@@ -2,6 +2,8 @@
 
 Byte patches for three mods in the Need for Speed Most Wanted (2005) Redux V3 modpack that waste CPU time. More FPS and steadier frame times, the game looks the same.
 
+> **Known issue in v1.2.0:** with dgVoodoo the game can freeze for a long time while textures load. This affects Redux V3.04, which ships with it, and V3.03 with the "AMD FIX" installed. Use [v1.1.0](https://github.com/1Filipek2/nfsmw-redux-fixes/releases/tag/v1.1.0) there until this is fixed.
+
 ## Results
 
 | | v1.1.0 | v1.2.0 | Change |
