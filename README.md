@@ -2,8 +2,6 @@
 
 Byte patches for three mods in the Need for Speed Most Wanted (2005) Redux V3 modpack that waste CPU time. More FPS and steadier frame times, the game looks the same.
 
-> **Known issue in v1.2.0:** with dgVoodoo the game can freeze for a long time while textures load. This affects Redux V3.04, which ships with it, and V3.03 with the "AMD FIX" installed. Use [v1.1.0](https://github.com/1Filipek2/nfsmw-redux-fixes/releases/tag/v1.1.0) there until this is fixed.
-
 ## Results
 
 | | v1.1.0 | v1.2.0 | Change |
@@ -27,12 +25,12 @@ The GPU mostly waits, the CPU is the bottleneck.
 | `NextGenGraphics.MostWanted.asi` | Worker thread never sleeps, another core at 100% | Sleeps 1 ms when idle | v1.0.0 |
 | `MW360Tweaks.asi` | Tries to load 4 missing PNG files every frame, about a third of the main thread | Load skipped, they never loaded anyway | v1.0.0 |
 | `NextGenGraphics.MostWanted.asi` | Walks every material of every model each frame, about 8% of the main thread | Runs every 8th frame | v1.1.0 |
-| `NextGenGraphics.MostWanted.asi` | Direct3D takes a lock on every call, about 11% of the main thread | Textures are decoded on a separate device, no lock needed | v1.2.0 |
+| `NextGenGraphics.MostWanted.asi` | Direct3D takes a lock on every call, about 11% of the main thread | Textures are decoded on a separate device, no lock needed | v1.2.0, with dgVoodoo v1.2.1 |
 | `NextGenGraphics.MostWanted.asi` | Searches texture parameters by name on every texture change | Reads them from the table the game already has | v1.2.0 |
 
 ## Usage
 
-Needs Redux V3 (v3.03) and Windows 10 or 11.
+Needs Redux V3 (v3.03 or v3.04) and Windows 10 or 11. v3.04 has no `MW360Tweaks.asi`, the patcher skips it there.
 
 1. Close the game
 2. Run `patch.bat`, it asks for the game folder (the one that contains `scripts`) if it can't find it
@@ -49,7 +47,7 @@ patched  NextGenGraphics.MostWanted.asi (worker thread sleeps 1 ms when idle, ma
 patched  MW360Tweaks.asi (no more per-frame loading of missing png textures)
 ```
 
-- Updating from v1.0.0 or v1.1.0: just run the new `patch.bat`
+- Updating from an older version: just run the new `patch.bat`. If you use dgVoodoo (part of v3.04 and of the "AMD FIX" for v3.03), don't stay on v1.2.0, the game can freeze there while textures load
 - Only files with a known SHA-256 are touched, anything else is skipped
 - The original of each patched file is kept next to it as `.orig`
 - If the patcher says the game is running after you closed it, the process hangs, end `speed.exe` in Task Manager

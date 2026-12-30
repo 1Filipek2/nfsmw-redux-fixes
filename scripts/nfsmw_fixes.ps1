@@ -23,8 +23,8 @@ $patches = @(
         File     = "NextGenGraphics.MostWanted.asi"
         Info     = "worker thread sleeps 1 ms when idle, material fixup every 8th frame, no texture parameter lookups, no device lock"
         Original = "f9752191ba30e75e8ec489743f5a20a517b006e3f81e45efc5f0e29441d26cd0"
-        Patched  = "f8053e02759f0b6fad47e20d3f64e0cdb79624055d252ce01f8fe63421898b74"
-        Older    = @("73eef80cb79cc3f8b58ad4babf65aec72ada80f7b3fd16fd36a5d1a540c81bcc", "403faf38ab2dbd3be3a66a622f399d147a9876daf292da140e7d914529f20e69")
+        Patched  = "e193a38408e334a1bf028be3936546b0d9b1dc84032f0d4300ad33a89510c4be"
+        Older    = @("73eef80cb79cc3f8b58ad4babf65aec72ada80f7b3fd16fd36a5d1a540c81bcc", "403faf38ab2dbd3be3a66a622f399d147a9876daf292da140e7d914529f20e69", "f8053e02759f0b6fad47e20d3f64e0cdb79624055d252ce01f8fe63421898b74")
         Bytes    = @(
             @{ Id = "ngg-worker"; Offset = 0x7E043; Old = @(0xD2); New = @(0x0A) },
             @{ Id = "ngg-worker"; Offset = 0x7E04E; Old = @(0x5E, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC); New = @(0x6A, 0x01, 0xE8, 0xEB, 0x88, 0x05, 0x00, 0xEB, 0xBF) },
@@ -37,7 +37,7 @@ $patches = @(
             @{ Id = "ngg-textures"; Offset = 0x5E57E; Old = @(0x6A, 0x00, 0x51, 0x8B, 0x01, 0xFF, 0x50, 0x28); New = @(0x8B, 0x80, 0xAC, 0x09, 0x00, 0x00, 0x66, 0x90) },
             @{ Id = "ngg-textures"; Offset = 0x5E5A2; Old = @(0x8B, 0x4E, 0x48, 0x68); New = @(0x8B, 0x46, 0x44, 0xB9) },
             @{ Id = "ngg-textures"; Offset = 0x5E5AA; Old = @(0x6A, 0x00, 0x51, 0x8B, 0x01, 0xFF, 0x50, 0x28); New = @(0x8B, 0x80, 0xA4, 0x0C, 0x00, 0x00, 0x66, 0x90) },
-            @{ Id = "ngg-lock"; Offset = 0xBE00; Old = @(0xCC) * 1098; New = @(('
+            @{ Id = "ngg-lock"; Offset = 0xBE00; Old = @(0xCC) * 1378; New = @(('
                 55 89 E5 83 EC 40 53 56 57 E8 00 00 00 00 5B 81 EB 0E CA 00 10 8B 45 08 89 83 28 AF 11 10 83 BB
                 20 AF 11 10 00 75 05 E8 CB 01 00 00 83 BB 20 AF 11 10 FF 0F 84 32 01 00 00 8D 45 FC C7 00 00 00
                 00 00 50 6A 00 6A 00 6A 00 6A FF 6A FF 6A 02 6A 00 6A 00 6A FF 6A FF 6A FF FF 75 0C FF B3 20 AF
@@ -54,29 +54,38 @@ $patches = @(
                 10 00 00 00 00 5F 5E 5B C9 C2 0C 00 55 89 E5 83 EC 40 53 56 57 E8 00 00 00 00 5B 81 EB BA CB 00
                 10 8B 45 08 89 83 28 AF 11 10 8B 83 64 B7 11 10 EB 9F 8B 45 FC 8B 08 50 FF 51 08 C3 56 89 C6 89
                 83 00 AF 11 10 6A 01 FF 93 D8 B0 11 10 39 B3 00 AF 11 10 74 F0 5E C3 55 89 E5 83 EC 38 57 C7 83
-                20 AF 11 10 FF FF FF FF 8D 83 1A CE 00 10 50 FF 93 1C B1 11 10 85 C0 0F 84 A5 00 00 00 8D 8B EB
-                CD 00 10 51 50 FF 93 20 B1 11 10 85 C0 0F 84 8F 00 00 00 89 83 24 AF 11 10 8D 83 34 CE 00 10 50
-                FF 93 1C B1 11 10 85 C0 74 78 8D 8B 08 CE 00 10 51 50 FF 93 20 B1 11 10 85 C0 74 66 FF D0 89 C2
+                20 AF 11 10 FF FF FF FF 8D 83 18 CF 00 10 50 FF 93 1C B1 11 10 85 C0 0F 84 A9 00 00 00 8D 8B B9
+                CE 00 10 51 50 FF 93 20 B1 11 10 85 C0 0F 84 93 00 00 00 89 83 24 AF 11 10 8D 83 32 CF 00 10 50
+                FF 93 1C B1 11 10 85 C0 74 7C 8D 8B D6 CE 00 10 51 50 FF 93 20 B1 11 10 85 C0 74 6A FF D0 89 C2
                 8D 7D C8 B9 0E 00 00 00 31 C0 F3 AB C7 45 C8 40 00 00 00 C7 45 CC 40 00 00 00 C7 45 D0 16 00 00
                 00 C7 45 D4 01 00 00 00 C7 45 E0 01 00 00 00 89 55 E4 C7 45 E8 01 00 00 00 8B 0D D8 2B 98 00 85
-                C9 74 1F 6A 00 54 8D 45 C8 50 6A 46 52 6A 04 6A 00 51 8B 09 FF 51 40 59 85 C0 78 06 89 8B 20 AF
-                11 10 5F C9 C3 60 E8 00 00 00 00 5B 81 EB CB CC 00 10 8B 83 00 AF 11 10 83 F8 01 74 1E 83 F8 03
-                0F 84 B3 00 00 00 83 F8 05 0F 84 C4 00 00 00 61 55 89 E5 83 E4 F0 E9 EB 39 06 00 C7 83 08 AF 11
-                10 00 00 00 00 8D 83 08 AF 11 10 6A 00 50 6A 01 FF B3 18 AF 11 10 6A 00 FF B3 0C AF 11 10 FF B3
-                14 AF 11 10 FF B3 10 AF 11 10 8B 8B 28 AF 11 10 51 8B 09 FF 51 5C 89 83 1C AF 11 10 85 C0 0F 88
-                98 00 00 00 31 FF 6A 00 6A 00 8D 84 FB 30 AF 11 10 50 57 8B 8B 08 AF 11 10 51 8B 09 FF 51 4C 85
-                C0 78 18 47 3B BB 0C AF 11 10 72 DA C7 83 00 AF 11 10 02 00 00 00 E9 74 FF FF FF 89 83 1C AF 11
-                10 8B 8B 08 AF 11 10 51 8B 09 FF 51 08 C7 83 08 AF 11 10 00 00 00 00 EB 43 31 FF 57 8B 8B 08 AF
-                11 10 51 8B 09 FF 51 50 47 3B BB 0C AF 11 10 72 EA EB 29 C7 83 08 AF 11 10 00 00 00 00 8D 83 08
-                AF 11 10 50 FF B3 04 AF 11 10 FF B3 28 AF 11 10 FF 93 2C AF 11 10 89 83 1C AF 11 10 C7 83 00 AF
-                11 10 04 00 00 00 E9 04 FF FF FF 44 33 44 58 43 72 65 61 74 65 54 65 78 74 75 72 65 46 72 6F 6D
-                46 69 6C 65 45 78 41 00 47 65 74 44 65 73 6B 74 6F 70 57 69 6E 64 6F 77 00 00 64 00 33 00 64 00
-                78 00 39 00 5F 00 34 00 33 00 2E 00 64 00 6C 00 6C 00 00 00 75 00 73 00 65 00 72 00 33 00 32 00
-                2E 00 64 00 6C 00 6C 00 00 00
+                C9 74 09 E8 21 00 00 00 85 C0 75 14 E8 3A 00 00 00 85 C0 74 11 89 C1 E8 0D 00 00 00 85 C0 74 06
+                89 83 20 AF 11 10 5F C9 C3 6A 00 89 E0 50 8D 45 C8 50 6A 46 FF 75 E4 6A 04 6A 00 51 8B 09 FF 51
+                40 59 85 C0 89 C8 79 02 31 C0 C3 55 89 E5 81 EC 08 01 00 00 56 8D 83 48 CF 00 10 50 FF 93 1C B1
+                11 10 85 C0 0F 84 86 00 00 00 89 C6 8D 8B E7 CE 00 10 51 56 FF 93 20 B1 11 10 85 C0 74 72 68 F0
+                00 00 00 8D 8D F8 FE FF FF 51 FF D0 85 C0 74 60 3D F0 00 00 00 73 57 C7 84 05 F8 FE FF FF 5C 64
+                33 64 C7 84 05 FC FE FF FF 39 2E 64 6C 66 C7 84 05 00 FF FF FF 6C 00 8D 8B FB CE 00 10 51 56 FF
+                93 20 B1 11 10 85 C0 74 27 8D 8D F8 FE FF FF 51 FF D0 85 C0 74 1A 8D 8B 08 CF 00 10 51 50 FF 93
+                20 B1 11 10 85 C0 74 08 6A 20 FF D0 EB 02 31 C0 5E C9 C3 60 E8 00 00 00 00 5B 81 EB 99 CD 00 10
+                8B 83 00 AF 11 10 83 F8 01 74 1E 83 F8 03 0F 84 B3 00 00 00 83 F8 05 0F 84 C4 00 00 00 61 55 89
+                E5 83 E4 F0 E9 1D 39 06 00 C7 83 08 AF 11 10 00 00 00 00 8D 83 08 AF 11 10 6A 00 50 6A 01 FF B3
+                18 AF 11 10 6A 00 FF B3 0C AF 11 10 FF B3 14 AF 11 10 FF B3 10 AF 11 10 8B 8B 28 AF 11 10 51 8B
+                09 FF 51 5C 89 83 1C AF 11 10 85 C0 0F 88 98 00 00 00 31 FF 6A 00 6A 00 8D 84 FB 30 AF 11 10 50
+                57 8B 8B 08 AF 11 10 51 8B 09 FF 51 4C 85 C0 78 18 47 3B BB 0C AF 11 10 72 DA C7 83 00 AF 11 10
+                02 00 00 00 E9 74 FF FF FF 89 83 1C AF 11 10 8B 8B 08 AF 11 10 51 8B 09 FF 51 08 C7 83 08 AF 11
+                10 00 00 00 00 EB 43 31 FF 57 8B 8B 08 AF 11 10 51 8B 09 FF 51 50 47 3B BB 0C AF 11 10 72 EA EB
+                29 C7 83 08 AF 11 10 00 00 00 00 8D 83 08 AF 11 10 50 FF B3 04 AF 11 10 FF B3 28 AF 11 10 FF 93
+                2C AF 11 10 89 83 1C AF 11 10 C7 83 00 AF 11 10 04 00 00 00 E9 04 FF FF FF 44 33 44 58 43 72 65
+                61 74 65 54 65 78 74 75 72 65 46 72 6F 6D 46 69 6C 65 45 78 41 00 47 65 74 44 65 73 6B 74 6F 70
+                57 69 6E 64 6F 77 00 47 65 74 53 79 73 74 65 6D 44 69 72 65 63 74 6F 72 79 41 00 4C 6F 61 64 4C
+                69 62 72 61 72 79 41 00 44 69 72 65 63 74 33 44 43 72 65 61 74 65 39 00 64 00 33 00 64 00 78 00
+                39 00 5F 00 34 00 33 00 2E 00 64 00 6C 00 6C 00 00 00 75 00 73 00 65 00 72 00 33 00 32 00 2E 00
+                64 00 6C 00 6C 00 00 00 6B 00 65 00 72 00 6E 00 65 00 6C 00 33 00 32 00 2E 00 64 00 6C 00 6C 00
+                00 00
             ' -split '\s+' -ne '') | ForEach-Object { [Convert]::ToByte($_, 16) }) },
             @{ Id = "ngg-lock"; Offset = 0x79E59; Old = @(0xC9, 0xC9, 0x05, 0x00); New = @(0xA3, 0x1F, 0xF9, 0xFF) },
             @{ Id = "ngg-lock"; Offset = 0x79FB9; Old = @(0x6F, 0xC8, 0x05, 0x00); New = @(0xEF, 0x1F, 0xF9, 0xFF) },
-            @{ Id = "ngg-lock"; Offset = 0x6FAE0; Old = @(0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0); New = @(0xE9, 0xE0, 0xC5, 0xF9, 0xFF, 0x90) },
+            @{ Id = "ngg-lock"; Offset = 0x6FAE0; Old = @(0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0); New = @(0xE9, 0xAE, 0xC6, 0xF9, 0xFF, 0x90) },
             @{ Id = "ngg-lock"; Offset = 0x51D98; Old = @(0x44); New = @(0x40) }
         )
     },
@@ -124,8 +133,7 @@ function Invoke-Patch {
 
     foreach ($b in $Patch.Bytes) {
         for ($i = 0; $i -lt $b.Old.Count; $i++) {
-            if ($older -and $data[$b.Offset + $i] -eq $b.New[$i]) { continue }
-            if ($data[$b.Offset + $i] -ne $b.Old[$i]) {
+            if (-not $older -and $data[$b.Offset + $i] -ne $b.Old[$i]) {
                 Write-Host "error    $($Patch.File): unexpected byte at offset 0x$('{0:X}' -f ($b.Offset + $i))"
                 return $false
             }
@@ -199,7 +207,7 @@ function Invoke-Restore {
     # an unknown hash can still be a file patched with -Only, the original hash check decides
     foreach ($b in $Patch.Bytes) {
         for ($i = 0; $i -lt $b.Old.Count; $i++) {
-            if ($data[$b.Offset + $i] -eq $b.New[$i]) { $data[$b.Offset + $i] = [byte]$b.Old[$i] }
+            if ($known -or $data[$b.Offset + $i] -eq $b.New[$i]) { $data[$b.Offset + $i] = [byte]$b.Old[$i] }
         }
     }
     if ((Get-Sha256 $data) -ne $Patch.Original) {

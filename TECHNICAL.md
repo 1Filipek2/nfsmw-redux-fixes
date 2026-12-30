@@ -95,7 +95,8 @@ All addresses assume the default image base `0x10000000`. File offsets are raw o
 ## NextGenGraphics.MostWanted.asi
 
 - SHA-256 original: `f9752191ba30e75e8ec489743f5a20a517b006e3f81e45efc5f0e29441d26cd0`
-- SHA-256 patched: `f8053e02759f0b6fad47e20d3f64e0cdb79624055d252ce01f8fe63421898b74`
+- SHA-256 patched: `e193a38408e334a1bf028be3936546b0d9b1dc84032f0d4300ad33a89510c4be`
+- SHA-256 patched by v1.2.0 (no fallback for the second device): `f8053e02759f0b6fad47e20d3f64e0cdb79624055d252ce01f8fe63421898b74`, the patcher updates it
 - SHA-256 patched by v1.1.0 (worker thread and material walk): `403faf38ab2dbd3be3a66a622f399d147a9876daf292da140e7d914529f20e69`, the patcher updates it
 - SHA-256 patched by v1.0.0 (worker thread only): `73eef80cb79cc3f8b58ad4babf65aec72ada80f7b3fd16fd36a5d1a540c81bcc`, the patcher updates it
 
@@ -220,17 +221,18 @@ After:
   - Worker: copies the data. Main thread, next frame: unlocks the texture
   - One texture at a time, so the order stays the same and at most one decoded copy is in memory
 - Volume textures, formats other than DXT or uncompressed, and everything when the second device can't be created: the main thread makes the original D3DX call
+- dgVoodoo (2.75.1, part of Redux V3.04 and of the "AMD FIX" for V3.03) has no `NULLREF` device. If the game's `d3d9.dll` can't create one, the `d3d9.dll` from the Windows system folder is used for the second device. v1.2.0 had no such fallback, so there the main thread loaded every texture: 2.1 s for the longest frame in a test with 48 textures, 1.9 ms with the fallback
 - The second device is created with `D3DCREATE_FPU_PRESERVE`. In single precision D3DX generates slightly different mips
-- The code is in the `int3` padding at `0x1000CA00`, 1098 bytes, source in [scripts/ngg-lock.asm](scripts/ngg-lock.asm). The state block is at `0x1011AF00`, unused space after the end of `.data`. No new relocations are needed
-- Checked outside the game: all 660 textures of the pack are byte-identical to a direct load, the main thread needed at most 0.6 ms per frame in a run with 95 of them
-- Checked in the game: the second device works in exclusive fullscreen and all 647 textures load. In a profile after the patch all of `ntdll` is 1.2% of main thread samples, 12.5% before, one run each
+- The code is in the `int3` padding at `0x1000CA00`, 1378 bytes, source in [scripts/ngg-lock.asm](scripts/ngg-lock.asm). The state block is at `0x1011AF00`, unused space after the end of `.data`. No new relocations are needed
+- Checked outside the game: all 660 textures of the pack are byte-identical to a direct load, also with dgVoodoo, the main thread needed at most 0.6 ms per frame in a run with 95 of them
+- Checked in the game, with and without dgVoodoo on V3.03: the second device works in exclusive fullscreen and all 647 textures load. V3.04 has the same `NextGenGraphics.MostWanted.asi`, but was not run. In a profile after the patch all of `ntdll` is 1.2% of main thread samples, 12.5% before, one run each
 
 | VA | File offset | Before | After |
 |---|---|---|---|
-| `0x1000CA00` | `0xBE00` | 1098 x `CC` | new code |
+| `0x1000CA00` | `0xBE00` | 1378 x `CC` | new code |
 | `0x1007AA58` | `0x79E58` | `call D3DXCreateTextureFromFileA` (`E8 C9 C9 05 00`) | `call 1000CA00` (`E8 A3 1F F9 FF`) |
 | `0x1007ABB8` | `0x79FB8` | `call D3DXCreateVolumeTextureFromFileA` (`E8 6F C8 05 00`) | `call 1000CBAC` (`E8 EF 1F F9 FF`) |
-| `0x100706E0` | `0x6FAE0` | `push ebp`, `mov ebp, esp`, `and esp, -10h` (`55 8B EC 83 E4 F0`) | `jmp 1000CCC5`, `nop` (`E9 E0 C5 F9 FF 90`) |
+| `0x100706E0` | `0x6FAE0` | `push ebp`, `mov ebp, esp`, `and esp, -10h` (`55 8B EC 83 E4 F0`) | `jmp 1000CD93`, `nop` (`E9 AE C6 F9 FF 90`) |
 | `0x10052998` | `0x51D98` | `44` | `40` |
 
 ## MW360Tweaks.asi
