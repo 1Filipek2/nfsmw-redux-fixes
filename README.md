@@ -17,7 +17,7 @@ Byte patches for three mods in the Need for Speed Most Wanted (2005) Redux V3 mo
 
 ## What gets fixed
 
-The GPU mostly waits, the CPU is the bottleneck.
+The CPU is the bottleneck, and these bugs waste its time.
 
 | Mod | Problem | Patch | Since |
 |---|---|---|---|
