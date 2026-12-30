@@ -257,13 +257,34 @@ init:
     mov dword [ebp-24], 1       ; Windowed
     mov ecx, [GAME_D3D9]
     test ecx, ecx
+    jz .system
+    call create_device
+    test eax, eax
+    jnz .created
+.system:                        ; dgVoodoo has no NULLREF device, the d3d9.dll of Windows does
+    call system_d3d9
+    test eax, eax
     jz .done
+    mov ecx, eax
+    call create_device
+    test eax, eax
+    jz .done
+.created:
+    mov [ebx+WDEV], eax
+.done:
+    pop edi
+    leave
+    ret
+
+; ecx = IDirect3D9, uses the frame of init, returns the device or 0
+create_device:
     push 0
-    push esp
+    mov eax, esp
+    push eax
     lea eax, [ebp-56]
     push eax
     push 0x46                   ; hardware vertex processing, multithreaded, keep the FPU mode
-    push edx
+    push dword [ebp-28]
     push 4                      ; D3DDEVTYPE_NULLREF
     push 0
     push ecx
@@ -271,10 +292,65 @@ init:
     call [ecx+16*4]             ; CreateDevice
     pop ecx
     test eax, eax
-    js .done
-    mov [ebx+WDEV], ecx
-.done:
-    pop edi
+    mov eax, ecx
+    jns .exit
+    xor eax, eax
+.exit:
+    ret
+
+; returns IDirect3D9 or 0
+system_d3d9:
+    push ebp
+    mov ebp, esp
+    sub esp, 264
+    push esi
+    lea eax, [ebx+name_kernel32]
+    push eax
+    call [ebx+IAT_GETMODULE]
+    test eax, eax
+    jz .exit
+    mov esi, eax
+    lea ecx, [ebx+name_sysdir]
+    push ecx
+    push esi
+    call [ebx+IAT_GETPROC]
+    test eax, eax
+    jz .exit
+    push 240
+    lea ecx, [ebp-264]
+    push ecx
+    call eax
+    test eax, eax
+    jz .exit
+    cmp eax, 240
+    jae .failed
+    mov dword [ebp-264+eax], '\d3d'
+    mov dword [ebp-260+eax], '9.dl'
+    mov word [ebp-256+eax], 'l'
+    lea ecx, [ebx+name_loadlib]
+    push ecx
+    push esi
+    call [ebx+IAT_GETPROC]
+    test eax, eax
+    jz .exit
+    lea ecx, [ebp-264]
+    push ecx
+    call eax
+    test eax, eax
+    jz .exit
+    lea ecx, [ebx+name_create9]
+    push ecx
+    push eax
+    call [ebx+IAT_GETPROC]
+    test eax, eax
+    jz .exit
+    push 32                     ; D3D_SDK_VERSION
+    call eax
+    jmp .exit
+.failed:
+    xor eax, eax
+.exit:
+    pop esi
     leave
     ret
 
@@ -365,6 +441,10 @@ frame:
 
 name_loadex  db 'D3DXCreateTextureFromFileExA', 0
 name_desktop db 'GetDesktopWindow', 0
+name_sysdir  db 'GetSystemDirectoryA', 0
+name_loadlib db 'LoadLibraryA', 0
+name_create9 db 'Direct3DCreate9', 0
 align 2, db 0
 name_d3dx    dw __utf16__('d3dx9_43.dll'), 0
 name_user32  dw __utf16__('user32.dll'), 0
+name_kernel32 dw __utf16__('kernel32.dll'), 0
